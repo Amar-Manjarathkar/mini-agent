@@ -27,14 +27,19 @@ from typing import Any, Callable
 from .calculator import calculate
 from .csv_summary import csv_summary
 from .datetime_tool import current_datetime, date_add
+from .doc_search import search_docs
 from .file_reader import read_file
 from .file_writer import write_file
+from .memory_tools import recall, remember
 from .schemas import (
     CALCULATOR_TOOL,
     CSV_SUMMARY_TOOL,
     CURRENT_DATETIME_TOOL,
     DATE_ADD_TOOL,
     READ_FILE_TOOL,
+    RECALL_TOOL,
+    REMEMBER_TOOL,
+    SEARCH_DOCS_TOOL,
     WRITE_FILE_TOOL,
 )
 
@@ -110,6 +115,9 @@ register_tool(WRITE_FILE_TOOL, write_file)
 register_tool(CSV_SUMMARY_TOOL, csv_summary)
 register_tool(CURRENT_DATETIME_TOOL, current_datetime)
 register_tool(DATE_ADD_TOOL, date_add)
+register_tool(REMEMBER_TOOL, remember)
+register_tool(RECALL_TOOL, recall)
+register_tool(SEARCH_DOCS_TOOL, search_docs)
 
 
 # Kept for backwards compatibility with earlier steps.

@@ -166,6 +166,87 @@ DATE_ADD_TOOL = {
 }
 
 
+REMEMBER_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "remember",
+        "description": (
+            "Store one short fact about the user or the project so it is "
+            "available in later sessions. Use it when the user says "
+            "'remember that...' or shares a lasting preference."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "description": "One self-contained sentence to remember.",
+                }
+            },
+            "required": ["text"],
+        },
+    },
+}
+
+RECALL_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "recall",
+        "description": (
+            "Search stored long-term memories by keyword. Facts are also "
+            "injected into the system prompt, so use this only when you need "
+            "to look something specific up."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Keywords to search for.",
+                }
+            },
+            "required": ["query"],
+        },
+    },
+}
+
+
+SEARCH_DOCS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "search_docs",
+        "description": (
+            "Search the company documents and return the most relevant "
+            "passages with their source file. Use this for any question about "
+            "policies (annual leave, expenses, remote work, security), the "
+            "incident runbook (error codes such as E-1042 and E-2077, "
+            "escalation, postmortems), or this project. Call it before "
+            "answering instead of guessing, and mention the source file."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": (
+                        "Natural-language search text, for example "
+                        "'payments gateway timeout' or 'error E-2077'."
+                    ),
+                },
+                "k": {
+                    "type": "integer",
+                    "description": (
+                        "Number of passages to return. Defaults to 3, "
+                        "maximum 10."
+                    ),
+                },
+            },
+            "required": ["query"],
+        },
+    },
+}
+
+
 BUILTIN_TOOL_SCHEMAS = [
     CALCULATOR_TOOL,
     READ_FILE_TOOL,
@@ -173,4 +254,7 @@ BUILTIN_TOOL_SCHEMAS = [
     CSV_SUMMARY_TOOL,
     CURRENT_DATETIME_TOOL,
     DATE_ADD_TOOL,
+    REMEMBER_TOOL,
+    RECALL_TOOL,
+    SEARCH_DOCS_TOOL,
 ]

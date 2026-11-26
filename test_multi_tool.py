@@ -31,6 +31,9 @@ def test_every_schema_has_a_function():
         "csv_summary",
         "current_datetime",
         "date_add",
+        "remember",
+        "recall",
+        "search_docs",
     }, names
 
     for schema in schemas:

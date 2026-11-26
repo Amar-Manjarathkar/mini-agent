@@ -4,7 +4,9 @@ No pytest, no server: a FakeLLM replays scripted responses so the agent loop
 and the execution limits can be tested deterministically.
 """
 
+import re
 import sys
+import zlib
 from types import SimpleNamespace
 
 
@@ -19,7 +21,7 @@ def text_response(content: str):
     )
 
 
-def tool_calls_response(*calls: tuple[str, str]):
+def tool_calls_response(*calls: tuple[str, str], content: str | None = None):
     """Build a response asking for one or more tool calls."""
 
     tool_calls = []
@@ -43,11 +45,11 @@ def tool_calls_response(*calls: tuple[str, str]):
         )
 
     message = SimpleNamespace(
-        content=None,
+        content=content,
         tool_calls=tool_calls,
         model_dump=lambda: {
             "role": "assistant",
-            "content": None,
+            "content": content,
             "tool_calls": dumped,
         },
     )
@@ -85,6 +87,63 @@ class FakeLLM:
             for message in self.calls[-1]["messages"]
             if message.get("role") == "tool"
         ]
+
+
+class FakeEmbedder:
+    """Deterministic bag-of-words embedder, so RAG tests never need the server."""
+
+    model = "fake-embedder"
+
+    def __init__(self, dimension: int = 64):
+        self.dimension = dimension
+        self.calls = 0
+
+    def _vector(self, text: str) -> list[float]:
+        vector = [0.0] * self.dimension
+
+        for word in re.findall(r"[a-z0-9]+", text.lower()):
+            vector[zlib.crc32(word.encode("utf-8")) % self.dimension] += 1.0
+
+        return vector
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        self.calls += len(texts)
+        return [self._vector(text) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._vector(text)
+
+
+class FakeReranker:
+    """Deterministic reranker: keyword overlap, or fixed scores, or an error."""
+
+    def __init__(self, scores: list[float] | None = None, error: Exception | None = None):
+        self.scores = scores
+        self.error = error
+        self.calls: list[tuple[str, list[str]]] = []
+
+    def rerank(self, query: str, documents: list[str], top_n: int | None = None):
+        self.calls.append((query, list(documents)))
+
+        if self.error is not None:
+            raise self.error
+
+        if self.scores is not None:
+            results = [
+                (index, self.scores[index])
+                for index in range(min(len(documents), len(self.scores)))
+            ]
+        else:
+            terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+            results = []
+
+            for index, document in enumerate(documents):
+                words = set(re.findall(r"[a-z0-9]+", document.lower()))
+                results.append((index, float(len(terms & words))))
+
+        results.sort(key=lambda entry: entry[1], reverse=True)
+
+        return results[:top_n] if top_n is not None else results
 
 
 def run_tests(tests: list) -> None:
